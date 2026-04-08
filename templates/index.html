@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 Air Canvas Web Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr 1fr 0.4fr;
+            gap: 20px;
+            grid-template-areas:
+                "header header header"
+                "camera canvas stats"
+                "controls canvas stats";
+        }
+
+        .header {
+            grid-area: header;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            backdrop-filter: blur(10px);
+            margin-bottom: 10px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #22c55e;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .camera-section {
+            grid-area: camera;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .section-title {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 15px 20px;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .camera-feed {
+            width: 100%;
+            aspect-ratio: 16/9;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .camera-feed img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .no-signal {
+            color: #999;
+            text-align: center;
+            font-size: 0.9em;
+        }
+
+        .gesture-badge {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: rgba(0,0,0,0.7);
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            backdrop-filter: blur(10px);
+        }
+
+        .gesture-badge.active {
+            background: rgba(34, 197, 94, 0.8);
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .canvas-section {
+            grid-area: canvas;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .canvas-display {
+            width: 100%;
+            flex: 1;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: auto;
+            min-height: 400px;
+        }
+
+        .canvas-display img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+        }
+
+        .stats-section {
+            grid-area: stats;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-item {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .controls-section {
+            grid-area: controls;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .control-group {
+            padding: 20px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .control-group:last-child {
+            border-bottom: none;
+        }
+
+        .control-title {
+            font-size: 0.9em;
+            color: #888;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .color-palette {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .color-box {
+            height: 50px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 0.8em;
+            position: relative;
+        }
+
+        .color-box:hover {
+            transform: scale(1.05);
+        }
+
+        .color-box.active {
+            border-color: #333;
+            box-shadow: 0 0 15px rgba(0,0,0,0.3);
+        }
+
+        .color-box::after {
+            content: attr(data-name);
+            font-size: 0.7em;
+            text-transform: capitalize;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .btn {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+            grid-column: 1 / -1;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(239, 68, 68, 0.4);
+        }
+
+        .gesture-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .gesture-item {
+            background: #f5f5f5;
+            padding: 10px 12px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            display: flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .gesture-emoji {
+            font-size: 1.2em;
+        }
+
+        .gesture-text {
+            flex: 1;
+        }
+
+        .gesture-desc {
+            color: #999;
+            font-size: 0.75em;
+        }
+
+        .info-box {
+            background: #f0f3ff;
+            border-left: 4px solid #667eea;
+            padding: 12px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            color: #555;
+        }
+
+        .footer {
+            grid-column: 1 / -1;
+            text-align: center;
+            color: white;
+            padding-top: 20px;
+            font-size: 0.9em;
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                grid-template-columns: 1fr;
+                grid-template-areas:
+                    "header"
+                    "camera"
+                    "canvas"
+                    "stats"
+                    "controls";
+            }
+        }
+
+        .loading {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: white;
+            padding: 16px 20px;
+            border-radius: 8px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            z-index: 1000;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast.success {
+            border-left: 4px solid #22c55e;
+        }
+
+        .toast.error {
+            border-left: 4px solid #ef4444;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>
+                <span class="status-indicator"></span>
+                🎨 Air Canvas Web Interface
+            </h1>
+            <p>Real-time hand gesture recognition drawing application</p>
+        </div>
+
+        <div class="camera-section">
+            <div class="section-title">📷 Camera Feed</div>
+            <div class="camera-feed" id="cameraFeed">
+                <div class="no-signal">Loading camera...</div>
+                <div class="gesture-badge" id="gestureStatus" style="display: none;">
+                    <span id="gestureText">Waiting...</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="canvas-section">
+            <div class="section-title">🎨 Drawing Canvas</div>
+            <div class="canvas-display" id="canvasDisplay">
+                <div class="no-signal">Initializing canvas...</div>
+            </div>
+        </div>
+
+        <div class="stats-section">
+            <div class="section-title">📊 Statistics</div>
+
+            <div class="stat-item">
+                <div class="stat-label">Hand Status</div>
+                <div class="stat-value" id="handStatus">
+                    <span class="status-indicator"></span> Detecting...
+                </div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-label">Current Color</div>
+                <div class="stat-value" id="currentColor" style="font-size: 1.2em;">
+                    🔵
+                </div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-label">Strokes</div>
+                <div class="stat-value" id="strokes">0</div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-label">Session Time</div>
+                <div class="stat-value" id="sessionTime">0:00</div>
+            </div>
+
+            <div class="stat-item">
+                <div class="stat-label">Canvas Size</div>
+                <div class="stat-value" style="font-size: 1em;">
+                    <span id="canvasSize">1280×720</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="controls-section">
+            <div class="control-group">
+                <div class="control-title">🎮 Quick Actions</div>
+                <div class="button-group">
+                    <button class="btn btn-secondary" onclick="cycleColor()">🎨 Next Color</button>
+                    <button class="btn btn-secondary" onclick="downloadCanvas()">💾 Download</button>
+                    <button class="btn btn-danger" onclick="clearCanvas()">🗑️ Clear Canvas</button>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="control-title">ℹ️ How to Use</div>
+                <div class="gesture-list" id="gestureList"></div>
+            </div>
+
+            <div class="control-group">
+                <div class="info-box">
+                    ✨ Position your hand in front of the camera and use different gestures to draw and control the canvas!
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>🚀 Built with OpenCV, MediaPipe & Flask | Real-time Hand Gesture Recognition</p>
+        </div>
+    </div>
+
+    <script>
+        // Auto-refresh rates
+        const FRAME_REFRESH_RATE = 100; // ms
+        const STATS_REFRESH_RATE = 500; // ms
+
+        // Color emoji mapping
+        const colorEmojis = {
+            'red': '🔴',
+            'green': '💚',
+            'blue': '🔵',
+            'yellow': '💛',
+            'purple': '💜',
+            'cyan': '🔷',
+            'white': '⚪',
+            'black': '⚫'
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            startUpdating();
+            loadGestures();
+        });
+
+        function startUpdating() {
+            // Update frames
+            setInterval(updateCamera, FRAME_REFRESH_RATE);
+            setInterval(updateCanvas, FRAME_REFRESH_RATE);
+            
+            // Update stats
+            setInterval(updateStats, STATS_REFRESH_RATE);
+        }
+
+        function updateCamera() {
+            fetch('/api/frame')
+                .then(response => response.json())
+                .then(data => {
+                    const feed = document.getElementById('cameraFeed');
+                    
+                    if (data.frame) {
+                        let img = feed.querySelector('img');
+                        if (!img) {
+                            img = document.createElement('img');
+                            feed.innerHTML = '';
+                            feed.appendChild(img);
+                        }
+                        img.src = data.frame;
+                    }
+
+                    // Update gesture status
+                    const statusBadge = document.getElementById('gestureStatus');
+                    const gestureText = document.getElementById('gestureText');
+                    
+                    if (data.gesture && data.gesture !== '') {
+                        statusBadge.style.display = 'block';
+                        statusBadge.classList.add('active');
+                        gestureText.textContent = data.gesture;
+                        
+                        setTimeout(() => {
+                            statusBadge.classList.remove('active');
+                        }, 1000);
+                    }
+                })
+                .catch(err => console.log('Camera update error:', err));
+        }
+
+        function updateCanvas() {
+            fetch('/api/canvas')
+                .then(response => response.json())
+                .then(data => {
+                    const display = document.getElementById('canvasDisplay');
+                    
+                    if (data.canvas) {
+                        let img = display.querySelector('img');
+                        if (!img) {
+                            img = document.createElement('img');
+                            display.innerHTML = '';
+                            display.appendChild(img);
+                        }
+                        img.src = data.canvas;
+                    }
+                })
+                .catch(err => console.log('Canvas update error:', err));
+        }
+
+        function updateStats() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    // Update hand status
+                    const handStatus = document.getElementById('handStatus');
+                    if (data.hand_detected) {
+                        handStatus.innerHTML = '<span class="status-indicator" style="background: #22c55e;"></span> Detected';
+                    } else {
+                        handStatus.innerHTML = '<span class="status-indicator" style="background: #ef4444;"></span> Not Detected';
+                    }
+
+                    // Update color
+                    const colorEmoji = colorEmojis[data.current_color] || '🎨';
+                    document.getElementById('currentColor').textContent = colorEmoji;
+
+                    // Update strokes
+                    document.getElementById('strokes').textContent = data.stats.strokes;
+
+                    // Update session time
+                    const seconds = data.stats.session_time;
+                    const minutes = Math.floor(seconds / 60);
+                    const secs = seconds % 60;
+                    document.getElementById('sessionTime').textContent = 
+                        `${minutes}:${secs.toString().padStart(2, '0')}`;
+
+                    // Update canvas size
+                    document.getElementById('canvasSize').textContent = data.stats.canvas_size;
+                })
+                .catch(err => console.log('Stats update error:', err));
+        }
+
+        function loadGestures() {
+            fetch('/api/gestures')
+                .then(response => response.json())
+                .then(gestures => {
+                    const list = document.getElementById('gestureList');
+                    list.innerHTML = '';
+                    
+                    gestures.forEach(gesture => {
+                        const item = document.createElement('div');
+                        item.className = 'gesture-item';
+                        item.innerHTML = `
+                            <span class="gesture-emoji">${gesture.emoji}</span>
+                            <div class="gesture-text">
+                                <strong>${gesture.name}</strong>
+                                <div class="gesture-desc">${gesture.description}</div>
+                            </div>
+                        `;
+                        list.appendChild(item);
+                    });
+                })
+                .catch(err => console.log('Gesture load error:', err));
+        }
+
+        function cycleColor() {
+            fetch('/api/control/color_cycle', { method: 'POST' })
+                .then(response => response.json())
+                .then(data => {
+                    showToast(data.status, 'success');
+                })
+                .catch(err => showToast('Error cycling color', 'error'));
+        }
+
+        function clearCanvas() {
+            if (confirm('Are you sure you want to clear the canvas?')) {
+                fetch('/api/control/clear', { method: 'POST' })
+                    .then(response => response.json())
+                    .then(data => {
+                        showToast(data.status, 'success');
+                    })
+                    .catch(err => showToast('Error clearing canvas', 'error'));
+            }
+        }
+
+        function downloadCanvas() {
+            window.location.href = '/api/download-canvas';
+            showToast('Canvas downloading...', 'success');
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
